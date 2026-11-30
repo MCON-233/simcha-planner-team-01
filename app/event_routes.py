@@ -3,7 +3,7 @@ from datetime import date
 from flask import Blueprint, current_app, redirect, render_template, url_for
 
 from .ai.ai_provider import AIProviderError
-from .forms import EVENT_TYPE_LABELS, ChecklistItemForm, EventForm, SuggestIdeasForm, ToggleItemForm
+from .forms import EVENT_TYPE_LABELS, ChecklistItemForm, EventForm, PlanSimchaForm, SuggestIdeasForm, ToggleItemForm
 from .services.checklist_service import ChecklistService
 from .services.event_service import EventService
 
@@ -52,14 +52,16 @@ def create_event():
     return redirect(url_for("events.show_event", event_id=event.id))
 
 
-def show_event_page(event, ideas=None, ai_error=None, checklist_form=None, checklist_error=None):
+def show_event_page(event, ideas=None, ai_error=None, checklist_form=None, checklist_error=None,
+                    plan=None, plan_error=None):
     """The event page with its checklist, optionally with AI ideas or a friendly message that there are none."""
     return render_template("events/show.html", event=event, label=EVENT_TYPE_LABELS[event.event_type],
                            days_left=event.days_until_event(date.today()), ideas_form=SuggestIdeasForm(),
                            ideas=ideas, ai_error=ai_error,
                            checklist=checklist_service().items_for_event(event.id),
                            checklist_form=checklist_form or ChecklistItemForm(formdata=None),
-                           checklist_error=checklist_error, toggle_form=ToggleItemForm())
+                           checklist_error=checklist_error, toggle_form=ToggleItemForm(),
+                           plan_form=PlanSimchaForm(), plan=plan, plan_error=plan_error)
 
 
 @bp.get("/<int:event_id>")
@@ -86,6 +88,25 @@ def suggest_ideas(event_id):
         return show_event_page(event, ai_error="Ideas are not available right now. Please try again later.")
 
     return show_event_page(event, ideas=ideas)
+
+
+@bp.post("/<int:event_id>/plan")
+def plan_simcha(event_id):
+    event = event_service().get_event(event_id)
+    if event is None:
+        return render_template("events/not_found.html"), 404
+
+    if not PlanSimchaForm().validate():   # only the CSRF token to check
+        return show_event_page(event), 400
+
+    try:
+        plan = current_app.extensions["agent_service"].plan(event_id)
+    except AIProviderError:
+        current_app.logger.exception("Planning assistant failed for event %s", event_id)
+        return show_event_page(event, plan_error="The planning assistant is not available right now. "
+                                                 "Your checklist was not changed.")
+
+    return show_event_page(event, plan=plan)
 
 
 @bp.post("/<int:event_id>/checklist")

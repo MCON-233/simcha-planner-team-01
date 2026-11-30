@@ -36,6 +36,29 @@
       {% endif %}
       <section class="checklist" aria-labelledby="checklist-heading">
         <h2 id="checklist-heading">Checklist</h2>
+        <form method="post" action="{{ url_for('events.plan_simcha', event_id=event.id) }}">
+          {{ plan_form.hidden_tag() }}
+          <button class="button" type="submit">Plan this simcha</button>
+        </form>
+        {% if plan_error %}
+          <p class="form-error" role="alert">{{ plan_error }}</p>
+        {% endif %}
+        {% if plan %}
+          <div class="plan-result" role="status">
+            {% if plan.summary %}<p>{{ plan.summary }}</p>{% endif %}
+            {% if plan.added %}
+              <p>The assistant added:</p>
+              <ul>
+                {% for title in plan.added %}<li>{{ title }}</li>{% endfor %}
+              </ul>
+            {% else %}
+              <p>The assistant did not find anything missing.</p>
+            {% endif %}
+            {% if plan.stopped_early %}
+              <p>The assistant stopped after {{ plan.steps }} steps.</p>
+            {% endif %}
+          </div>
+        {% endif %}
         {% if checklist %}
           <ul class="checklist-items">
             {% for item in checklist %}

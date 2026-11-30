@@ -2,6 +2,7 @@ import pytest
 
 from app import create_app
 from app.ai.fake_ai_provider import FakeAIProvider
+from app.ai.fake_tool_caller import FakeToolCaller
 from app.repositories.in_memory_event_repository import InMemoryEventRepository
 
 
@@ -16,12 +17,17 @@ def ai():
 
 
 @pytest.fixture
-def app(repo, ai):
+def tool_caller():
+    return FakeToolCaller()   # a test scripts its replies; no paid calls
+
+
+@pytest.fixture
+def app(repo, ai, tool_caller):
     return create_app({
         "TESTING": True,
         "WTF_CSRF_ENABLED": False,
         "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
-    }, repository=repo, ai_provider=ai)
+    }, repository=repo, ai_provider=ai, tool_caller=tool_caller)
 
 
 @pytest.fixture

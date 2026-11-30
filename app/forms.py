@@ -22,6 +22,10 @@ class SuggestIdeasForm(FlaskForm):
     """No fields: it only carries the CSRF token for the Suggest ideas button."""
 
 
+class PlanSimchaForm(FlaskForm):
+    """No fields: it only carries the CSRF token for the Plan this simcha button."""
+
+
 class ChecklistItemForm(FlaskForm):
     """Reads the new item's title. The rules for a valid title stay in ChecklistItem."""
 
