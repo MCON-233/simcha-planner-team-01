@@ -1,10 +1,14 @@
+import json
+
 import openai
 
+from app.agent.messages import Reply, ToolCall, ToolResult
 from app.ai.ai_provider import AIProvider, AIProviderError
+from app.ai.tool_caller import ToolCaller
 
 
-class OpenAIProvider(AIProvider):
-    """Makes the OpenAI SDK look like our AIProvider. The only file that imports openai."""
+class OpenAIProvider(AIProvider, ToolCaller):
+    """Makes the OpenAI SDK look like our AIProvider and our ToolCaller. The only file that imports openai."""
 
     def __init__(self, api_key: str | None, model: str = "gpt-5.6-luna", client=None):
         self._model = model
@@ -27,3 +31,41 @@ class OpenAIProvider(AIProvider):
         except openai.OpenAIError as error:
             raise AIProviderError(str(error)) from error
         return response.output_text
+
+    def complete_with_tools(self, instructions, conversation, tools) -> Reply:
+        if self._client is None:
+            raise AIProviderError("OPENAI_API_KEY is not set")
+        try:
+            response = self._client.responses.create(
+                model=self._model,
+                instructions=instructions,
+                input=[to_openai(message) for message in conversation],     # our types -> theirs
+                tools=[tool_spec(tool) for tool in tools],
+            )
+        except openai.OpenAIError as error:
+            raise AIProviderError(str(error)) from error
+        calls = [ToolCall(item.call_id, item.name, parse_arguments(item.arguments))
+                 for item in response.output if item.type == "function_call"]   # theirs -> ours
+        return Reply(text=response.output_text or "", tool_calls=calls)
+
+
+def tool_spec(tool) -> dict:
+    return {"type": "function", "name": tool.name,
+            "description": tool.description, "parameters": tool.parameters}
+
+
+def to_openai(message) -> dict:
+    if isinstance(message, ToolCall):
+        return {"type": "function_call", "call_id": message.call_id,
+                "name": message.name, "arguments": json.dumps(message.arguments)}
+    if isinstance(message, ToolResult):
+        return {"type": "function_call_output", "call_id": message.call_id, "output": message.output}
+    return {"role": "user", "content": message}
+
+
+def parse_arguments(text) -> dict:
+    try:
+        arguments = json.loads(text or "{}")
+    except ValueError:
+        return {}
+    return arguments if isinstance(arguments, dict) else {}
