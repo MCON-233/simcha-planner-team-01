@@ -98,3 +98,22 @@ def test_toggle_an_item_of_another_event_returns_none(service, events, items, ev
 
     assert service.toggle_item(event.id, item.id) is None
     assert items.get(item.id).done is False
+
+
+def test_delete_removes_an_item(service, event):
+    item = service.add_item(event.id, "Book venue")
+
+    assert service.delete_item(event.id, item.id) is True
+    assert service.items_for_event(event.id) == []
+
+
+def test_delete_an_unknown_item_returns_false(service, event):
+    assert service.delete_item(event.id, 999) is False
+
+
+def test_delete_an_item_of_another_event_is_refused(service, events, event):
+    other = events.add(Event("vort", date.today() + timedelta(days=30), guest_count=50, budget=1000))
+    item = service.add_item(other.id, "Book venue")
+
+    assert service.delete_item(event.id, item.id) is False
+    assert len(service.items_for_event(other.id)) == 1

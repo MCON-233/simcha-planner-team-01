@@ -113,3 +113,41 @@ def test_unknown_tools_and_bad_arguments_go_back_as_text(events, checklist, vort
 
 def test_no_plan_for_a_missing_event(events, checklist):
     assert agent(events, checklist, FakeToolCaller()).plan(999) is None
+
+
+def test_an_item_saved_by_another_request_meanwhile_is_not_saved_twice(events, checklist, vort):
+    class SecondClickMeanwhile(FakeToolCaller):
+        """Another request saves the same item while this one waits for the AI."""
+        def complete_with_tools(self, instructions, conversation, tools):
+            if len(self.requests) == 1:
+                checklist.add_item(vort.id, "Book a photographer")
+            return super().complete_with_tools(instructions, conversation, tools)
+
+    caller = SecondClickMeanwhile([tools(call("add_checklist_item", title="Book a photographer"),
+                                         call("add_checklist_item", title="Order flowers"))])
+
+    result = agent(events, checklist, caller).plan(vort.id)
+
+    titles = [item.title for item in checklist.items_for_event(vort.id)]
+    assert titles.count("Book a photographer") == 1
+    assert result.added == ["Order flowers"]
+
+
+def test_the_first_message_shows_the_model_the_current_checklist(events, checklist, vort):
+    checklist.add_item(vort.id, "Book a DJ")
+    caller = FakeToolCaller()
+
+    agent(events, checklist, caller).plan(vort.id)
+
+    first = caller.requests[0]["conversation"][0]
+    assert "- Order platters" in first
+    assert "- Book a DJ" in first
+
+
+def test_the_first_message_says_when_the_checklist_is_empty(events, checklist):
+    event = events.add(Event("vort", date.today() + timedelta(days=10), guest_count=40, budget=2000))
+    caller = FakeToolCaller()
+
+    agent(events, checklist, caller).plan(event.id)
+
+    assert "(empty)" in caller.requests[0]["conversation"][0]

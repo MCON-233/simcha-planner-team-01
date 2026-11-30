@@ -53,3 +53,11 @@ class SqlAlchemyChecklistRepository(ChecklistRepository):
         db.session.commit()
         item.id = item_id
         return item
+
+    def delete(self, item_id):
+        model = db.session.get(ChecklistItemModel, item_id)
+        if model is None:
+            return False
+        db.session.delete(model)
+        db.session.commit()
+        return True

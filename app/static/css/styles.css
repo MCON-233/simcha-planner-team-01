@@ -360,3 +360,23 @@ textarea:focus-visible,
   font-size: 0.9rem;
   cursor: pointer;
 }
+
+.is-waiting,
+.is-waiting * {
+  cursor: wait !important;
+}
+
+.checklist-title {
+  margin-right: auto;      /* title on the left, the item's buttons together on the right */
+}
+
+.button-delete {
+  border: 1px solid #b42318;
+  background: #fff;
+  color: #b42318;
+}
+
+.button-delete:hover {
+  background: #b42318;
+  color: #fff;
+}

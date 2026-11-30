@@ -55,11 +55,21 @@ def tool_spec(tool) -> dict:
 
 
 def to_openai(message) -> dict:
+    """Turn one message of our conversation into the dict the OpenAI Responses API expects.
+
+    The API does not remember earlier steps of the agent loop, so every step sends the
+    whole conversation again, including the model's own earlier tool calls.
+    """
     if isinstance(message, ToolCall):
+        # The model asked us to run a tool in an earlier step.
+        # OpenAI wants the arguments as a JSON string, not a dict.
         return {"type": "function_call", "call_id": message.call_id,
                 "name": message.name, "arguments": json.dumps(message.arguments)}
     if isinstance(message, ToolResult):
+        # What the tool answered. The call_id matches it to the ToolCall above,
+        # so the model knows which answer belongs to which call.
         return {"type": "function_call_output", "call_id": message.call_id, "output": message.output}
+    # Anything else is a plain string from us, e.g. the first message with the checklist.
     return {"role": "user", "content": message}
 
 

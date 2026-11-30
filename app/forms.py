@@ -32,5 +32,9 @@ class ChecklistItemForm(FlaskForm):
     title = StringField("New item")
 
 
+class DeleteItemForm(FlaskForm):
+    """No fields: it only carries the CSRF token for an item's delete button."""
+
+
 class ToggleItemForm(FlaskForm):
     """No fields: it only carries the CSRF token for an item's done / not done button."""

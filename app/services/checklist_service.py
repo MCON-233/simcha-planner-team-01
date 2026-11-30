@@ -42,3 +42,10 @@ class ChecklistService:
             return None
         toggled = ChecklistItem.restore(item.id, item.event_id, item.title, not item.done)
         return self._items.update(item_id, toggled)
+
+    def delete_item(self, event_id, item_id):
+        """Remove the item from the event's checklist. False if the event has no such item."""
+        item = self._items.get(item_id)
+        if item is None or item.event_id != event_id:
+            return False
+        return self._items.delete(item_id)

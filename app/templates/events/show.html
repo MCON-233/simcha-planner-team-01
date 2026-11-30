@@ -19,7 +19,7 @@
         <dt>Budget</dt><dd>${{ '{:,.2f}'.format(event.budget) }}</dd>
       </dl>
       <p><a class="button" href="{{ url_for('events.edit_event', event_id=event.id) }}">Edit event</a></p>
-      <form method="post" action="{{ url_for('events.suggest_ideas', event_id=event.id) }}">
+      <form method="post" data-waiting action="{{ url_for('events.suggest_ideas', event_id=event.id) }}">
         {{ ideas_form.hidden_tag() }}
         <button class="button" type="submit">Suggest ideas</button>
       </form>
@@ -36,7 +36,7 @@
       {% endif %}
       <section class="checklist" aria-labelledby="checklist-heading">
         <h2 id="checklist-heading">Checklist</h2>
-        <form method="post" action="{{ url_for('events.plan_simcha', event_id=event.id) }}">
+        <form method="post" data-waiting action="{{ url_for('events.plan_simcha', event_id=event.id) }}">
           {{ plan_form.hidden_tag() }}
           <button class="button" type="submit">Plan this simcha</button>
         </form>
@@ -69,6 +69,10 @@
                   <button class="button button-small" type="submit" aria-label="{{ 'Mark not done' if item.done else 'Mark done' }}: {{ item.title }}">
                     {{ 'Mark not done' if item.done else 'Mark done' }}
                   </button>
+                </form>
+                <form method="post" action="{{ url_for('events.delete_checklist_item', event_id=event.id, item_id=item.id) }}">
+                  {{ delete_form.hidden_tag() }}
+                  <button class="button button-small button-delete" type="submit" aria-label="Delete: {{ item.title }}">Delete</button>
                 </form>
               </li>
             {% endfor %}

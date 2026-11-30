@@ -9,12 +9,24 @@ MAX_STEPS = 5
 
 AGENT_RULES = (
     "You are helping a host finish the checklist for her simcha. "
-    "First use your tools to read the event and its checklist. "
-    "Then add only important tasks that are missing, at most five, each with a short title. "
-    "Never add a task that is already on the checklist. "
+    "The current checklist is in the first message. "
+    "Add only important tasks that are clearly missing, at most five, each with a short title. "
+    "Never add a task that is already on the checklist, even in different words: "
+    "'Book a DJ' and 'Arrange music' are the same task. "
+    "If the checklist already covers what matters, add nothing: that is a good answer. "
     "When you are done, reply with one short sentence for the host."
 )
-FIRST_MESSAGE = "Please plan this simcha: check the event and its checklist, then add what is missing."
+
+
+def first_message(existing_titles: list[str]) -> str:
+    """Ask for a plan and show the model the checklist as it is now, so it does not repeat it."""
+    if existing_titles:
+        checklist = "\n".join(f"- {title}" for title in existing_titles)
+    else:
+        checklist = "(empty)"
+    return ("Please plan this simcha. Here is the checklist as it is now:\n"
+            f"{checklist}\n"
+            "Add only what is missing. Do not add anything that is already above, even reworded.")
 
 
 @dataclass
@@ -49,7 +61,7 @@ class AgentService:
                                               ListChecklistTool(self._checklist, event_id),
                                               adder)}                      # a registry of commands
         instructions = self._simchas[event.event_type].planning_instructions() + "\n" + AGENT_RULES
-        conversation: list = [FIRST_MESSAGE]
+        conversation: list = [first_message(existing)]
         result = PlanResult(stopped_early=True)
 
         for step in range(1, self._max_steps + 1):
@@ -63,9 +75,16 @@ class AgentService:
                 conversation.append(call)
                 conversation.append(ToolResult(call.call_id, run(tools, call)))
 
-        for title in adder.proposed:                    # save only once the loop has finished
+        # Save only once the loop has finished. Check the checklist again first: another
+        # request (e.g. a second click while this one waited for the AI) may have saved
+        # the same titles in the meantime.
+        on_list = {item.title.strip().lower() for item in self._checklist.items_for_event(event_id)}
+        for title in adder.proposed:
+            if title.lower() in on_list:
+                continue
             self._checklist.add_item(event_id, title)
-        result.added = list(adder.proposed)
+            on_list.add(title.lower())
+            result.added.append(title)
         return result
 
 

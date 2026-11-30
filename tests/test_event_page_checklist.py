@@ -80,6 +80,35 @@ def test_ticking_an_unknown_item_is_not_found(client, event):
     assert client.post(f"/events/{event.id}/checklist/999/toggle").status_code == 404
 
 
+def test_deleting_an_item_removes_it_from_the_event_page(client, event, checklist):
+    item = checklist.add_item(event.id, "Book venue")
+    checklist.add_item(event.id, "Order flowers")
+
+    response = client.post(f"/events/{event.id}/checklist/{item.id}/delete")
+
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith(f"/events/{event.id}")
+    html = client.get(f"/events/{event.id}").get_data(as_text=True)
+    assert "Book venue" not in html
+    assert "Order flowers" in html
+
+
+def test_event_page_has_a_delete_button_for_each_item(client, event, checklist):
+    checklist.add_item(event.id, "Book venue")
+
+    html = client.get(f"/events/{event.id}").get_data(as_text=True)
+
+    assert 'aria-label="Delete: Book venue"' in html
+
+
+def test_deleting_an_unknown_item_is_not_found(client, event):
+    assert client.post(f"/events/{event.id}/checklist/999/delete").status_code == 404
+
+
+def test_deleting_from_an_unknown_event_is_not_found(client):
+    assert client.post("/events/999/checklist/1/delete").status_code == 404
+
+
 def test_checklist_forms_are_protected_against_cross_site_requests():
     app = create_app({"TESTING": True})
     event = app.extensions["event_service"].create_event("vort", future(), guest_count=50, budget=1000)

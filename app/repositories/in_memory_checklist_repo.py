@@ -24,3 +24,6 @@ class InMemoryChecklistRepository(ChecklistRepository):
         item.id = item_id
         self._items[item_id] = item
         return item
+
+    def delete(self, item_id):
+        return self._items.pop(item_id, None) is not None

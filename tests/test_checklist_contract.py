@@ -120,3 +120,26 @@ def test_update_returns_the_updated_item(changing_repo):
 
 def test_update_returns_none_for_an_unknown_id(changing_repo):
     assert changing_repo.update(999, make_item()) is None
+
+
+# ---- Changing: delete ----
+
+def test_delete_removes_the_item(changing_repo):
+    saved = changing_repo.add(make_item())
+
+    assert changing_repo.delete(saved.id) is True
+    assert changing_repo.get(saved.id) is None
+    assert changing_repo.for_event(1) == []
+
+
+def test_delete_keeps_the_other_items(changing_repo):
+    first = changing_repo.add(make_item(title="Book venue"))
+    changing_repo.add(make_item(title="Order flowers"))
+
+    changing_repo.delete(first.id)
+
+    assert [item.title for item in changing_repo.for_event(1)] == ["Order flowers"]
+
+
+def test_delete_returns_false_for_an_unknown_id(changing_repo):
+    assert changing_repo.delete(999) is False
