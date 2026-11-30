@@ -53,3 +53,16 @@ def test_creating_an_event_on_the_site_starts_its_checklist(client):
 
     assert response.status_code == 200
     assert "Make sure there is a minyan" in response.get_data(as_text=True)
+
+
+
+def test_editing_an_event_does_not_add_starter_items_again(client, app):
+    future = (date.today() + timedelta(days=30)).isoformat()
+    data = {"event_type": "vort", "event_date": future, "guest_count": 40, "budget": 2000}
+    created = client.post("/events", data=data, follow_redirects=True)
+    event_id = int(created.request.path.rsplit("/", 1)[1])
+
+    client.post(f"/events/{event_id}/edit", data={**data, "guest_count": 60})
+
+    items = app.extensions["checklist_service"].items_for_event(event_id)
+    assert len(items) == len(SIMCHA_TYPES["vort"].starter_checklist())
