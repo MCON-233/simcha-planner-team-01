@@ -1,6 +1,8 @@
 from datetime import date
 
-EVENT_TYPES = {"bar_mitzvah", "bat_mitzvah", "vort", "sheva_brachos"}
+from app.domain.simchas import SIMCHA_TYPES
+
+EVENT_TYPES = set(SIMCHA_TYPES)   # the registry decides which simchas exist
 
 
 class Event:

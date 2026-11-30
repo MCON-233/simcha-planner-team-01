@@ -72,3 +72,14 @@ def test_ai_failure_is_passed_on(ideas, ai, bar_mitzvah):
 
     with pytest.raises(AIProviderError):
         ideas.suggest_ideas(bar_mitzvah.id)
+
+
+def test_each_simcha_gets_its_own_instructions(ideas, ai, repo):
+    vort = repo.add(Event("vort", future(), guest_count=40, budget=2000))
+    sheva = repo.add(Event("sheva_brachos", future(), guest_count=30, budget=1500))
+
+    ideas.suggest_ideas(vort.id)
+    ideas.suggest_ideas(sheva.id)
+
+    assert "vort" in ai.instructions[0]
+    assert "sheva brachos" in ai.instructions[1]

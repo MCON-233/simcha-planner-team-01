@@ -48,6 +48,7 @@ def create_event():
     except ValueError as error:
         return show_form(form, str(error), 400)
 
+    checklist_service().start_checklist(event.id)
     return redirect(url_for("events.show_event", event_id=event.id))
 
 

@@ -1,12 +1,26 @@
 from app.domain.checklist_item import ChecklistItem
+from app.domain.simchas import SIMCHA_TYPES, SimchaStrategy
 from app.repositories.checklist_repo import ChecklistRepository
 from app.repositories.event_repository import EventRepository
 
 
 class ChecklistService:
-    def __init__(self, items: ChecklistRepository, events: EventRepository):
+    def __init__(self, items: ChecklistRepository, events: EventRepository,
+                 simchas: dict[str, SimchaStrategy] = SIMCHA_TYPES):
         self._items = items
         self._events = events
+        self._simchas = simchas
+
+    def start_checklist(self, event_id):
+        """Add the simcha's starter items to an event that has no items yet.
+        Returns the event's items, or None if there is no such event."""
+        event = self._events.get(event_id)
+        if event is None:
+            return None
+        if not self._items.for_event(event_id):            # never twice
+            for title in self._simchas[event.event_type].starter_checklist():
+                self._items.add(ChecklistItem(event_id, title))
+        return self.items_for_event(event_id)
 
     def items_for_event(self, event_id):
         """The event's items in the order they were added, or None if there is no such event."""

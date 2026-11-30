@@ -12,9 +12,11 @@ class FakeAIProvider(AIProvider):
         self.reply = reply
         self.error = error
         self.prompts: list[str] = []
+        self.instructions: list[str] = []
 
     def complete(self, instructions: str, prompt: str) -> str:
         self.prompts.append(prompt)
+        self.instructions.append(instructions)
         if self.error is not None:
             raise self.error
         return self.reply

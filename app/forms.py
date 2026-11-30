@@ -2,12 +2,9 @@ from flask_wtf import FlaskForm
 from wtforms import DateField, FloatField, IntegerField, SelectChoice, SelectField, StringField
 from wtforms.validators import InputRequired
 
-EVENT_TYPE_LABELS = {
-    "bar_mitzvah": "Bar mitzvah",
-    "bat_mitzvah": "Bat mitzvah",
-    "vort": "Vort",
-    "sheva_brachos": "Sheva brachos",
-}
+from app.domain.simchas import SIMCHA_TYPES
+
+EVENT_TYPE_LABELS = {key: simcha.label for key, simcha in SIMCHA_TYPES.items()}
 
 
 class EventForm(FlaskForm):
