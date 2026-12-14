@@ -1,11 +1,17 @@
+from dataclasses import dataclass, field
+
 from app.domain.checklist_item import ChecklistItem
 from app.domain.simchas import SIMCHA_TYPES, SimchaStrategy
 from app.repositories.checklist_repo import ChecklistRepository
 from app.repositories.event_repository import EventRepository
 
 
-class DuplicateItemError(ValueError):
-    """The title is already on this event's checklist."""
+@dataclass
+class AddedIdeas:
+    """What add_ideas did: the titles it added, and the ones that were already on the checklist."""
+
+    added: list[str] = field(default_factory=list)
+    already_there: list[str] = field(default_factory=list)
 
 
 class ChecklistService:
@@ -39,17 +45,22 @@ class ChecklistService:
         item = ChecklistItem(event_id, title)   # rules: the ChecklistItem's job
         return self._items.add(item)            # storage: the repository's job
 
-    def add_idea(self, event_id, title):
-        """Add an idea's title to the event's checklist, unless it is already there (ignoring case).
-        None if there is no such event. Raises DuplicateItemError if it is already on the list,
-        or ValueError for a bad title."""
+    def add_ideas(self, event_id, titles) -> AddedIdeas | None:
+        """Add the ideas' titles to the event's checklist, skipping any already on it (ignoring case).
+        None if there is no such event. Raises ValueError, and adds nothing, if any title breaks the rules."""
         if self._events.get(event_id) is None:
             return None
-        item = ChecklistItem(event_id, title)   # the same rules as a typed title
+        items = [ChecklistItem(event_id, title) for title in titles]   # check every title before saving any
         on_list = {existing.title.lower() for existing in self._items.for_event(event_id)}
-        if item.title.lower() in on_list:
-            raise DuplicateItemError(f"'{item.title}' is already on your checklist.")
-        return self._items.add(item)
+        result = AddedIdeas()
+        for item in items:
+            if item.title.lower() in on_list:
+                result.already_there.append(item.title)
+                continue
+            self._items.add(item)
+            on_list.add(item.title.lower())          # the same idea chosen twice is added once
+            result.added.append(item.title)
+        return result
 
     def toggle_item(self, event_id, item_id):
         """Flip the item between done and not done. None if the event has no such item."""

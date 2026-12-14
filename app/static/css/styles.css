@@ -399,3 +399,15 @@ textarea:focus-visible,
   color: #8a3000;
   font-size: 0.85rem;
 }
+
+.idea-pick {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ideas + .button {
+  margin-top: 1rem;
+}

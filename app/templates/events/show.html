@@ -28,6 +28,8 @@
       {% endif %}
       {% if ideas %}
         <h2>Ideas for your {{ label|lower }}</h2>
+        <form method="post" action="{{ url_for('events.add_ideas_to_checklist', event_id=event.id) }}">
+        {{ add_ideas_form.csrf_token }}
         <div class="card-grid ideas">
           {% for idea in ideas %}
             {% set over = idea.is_over_budget(event.budget) %}
@@ -36,14 +38,14 @@
               <p>{{ idea.why }}</p>
               <p class="idea-cost">About ${{ '{:,.0f}'.format(idea.estimated_cost) }}
                 {% if over %}<span class="badge-over">Over budget</span>{% endif %}</p>
-              <form method="post" action="{{ url_for('events.add_idea_to_checklist', event_id=event.id) }}">
-                {{ add_idea_form.csrf_token }}
-                <input type="hidden" name="title" value="{{ idea.title }}">
-                <button class="button button-small" type="submit" aria-label="Add to checklist: {{ idea.title }}">Add to checklist</button>
-              </form>
+              <label class="idea-pick">
+                <input type="checkbox" name="title" value="{{ idea.title }}"> Add to checklist
+              </label>
             </article>
           {% endfor %}
         </div>
+        <button class="button" type="submit">Add the ideas I chose to my checklist</button>
+        </form>
       {% endif %}
       <section class="checklist" aria-labelledby="checklist-heading">
         <h2 id="checklist-heading">Checklist</h2>
@@ -67,6 +69,22 @@
             {% endif %}
             {% if plan.stopped_early %}
               <p>The assistant stopped after {{ plan.steps }} steps.</p>
+            {% endif %}
+          </div>
+        {% endif %}
+        {% if ideas_added %}
+          <div class="plan-result" role="status">
+            {% if ideas_added.added %}
+              <p>Added to your checklist:</p>
+              <ul>
+                {% for title in ideas_added.added %}<li>{{ title }}</li>{% endfor %}
+              </ul>
+            {% endif %}
+            {% if ideas_added.already_there %}
+              <p>Already on your checklist, so not added again:</p>
+              <ul>
+                {% for title in ideas_added.already_there %}<li>{{ title }}</li>{% endfor %}
+              </ul>
             {% endif %}
           </div>
         {% endif %}
