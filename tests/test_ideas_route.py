@@ -23,6 +23,35 @@ def test_suggest_ideas_shows_the_ideas(client, wedding_like):
     assert "Book the hall early" in response.get_data(as_text=True)
 
 
+def test_each_idea_is_a_card_with_why_and_cost(client, wedding_like):
+    html = client.post(f"/events/{wedding_like.id}/ideas").get_data(as_text=True)
+
+    assert html.count("idea-card") == 3          # one element with class idea-card per idea
+    assert "Good halls fill up months ahead." in html
+    assert "$4,000" in html
+
+
+def test_an_idea_over_the_whole_budget_is_marked(client, ai, service):
+    small = service.create_event("vort", future(), guest_count=30, budget=2000)   # the hall costs $4,000
+
+    html = client.post(f"/events/{small.id}/ideas").get_data(as_text=True)
+
+    assert html.count("Over budget") == 2      # the hall ($4,000) and the menu ($3,000); not the photographer
+
+
+def test_nothing_is_over_budget_when_the_budget_is_big_enough(client, wedding_like):
+    assert "Over budget" not in client.post(f"/events/{wedding_like.id}/ideas").get_data(as_text=True)
+
+
+def test_an_answer_that_does_not_fit_shows_the_friendly_message(client, ai, wedding_like):
+    ai.structured_reply = {"ideas": "Book a hall and hire a band."}
+
+    response = client.post(f"/events/{wedding_like.id}/ideas")
+
+    assert response.status_code == 200
+    assert "Ideas are not available right now" in response.get_data(as_text=True)
+
+
 def test_the_ideas_use_the_event_details(client, ai, wedding_like):
     client.post(f"/events/{wedding_like.id}/ideas")
 

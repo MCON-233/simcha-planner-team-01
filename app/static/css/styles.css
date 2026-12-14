@@ -380,3 +380,22 @@ textarea:focus-visible,
   background: #b42318;
   color: #fff;
 }
+
+/* Idea cards (Sprint 5) */
+.idea-cost {
+  font-weight: 700;
+}
+
+.idea-card.over-budget {
+  border-top-color: var(--focus);
+}
+
+.badge-over {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #fde8dc;
+  color: #8a3000;
+  font-size: 0.85rem;
+}

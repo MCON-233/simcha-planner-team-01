@@ -1,12 +1,14 @@
-from app.ai.ai_provider import AIProvider
+from app.ai.idea_schema import IDEAS_SCHEMA, ideas_from_json
+from app.ai.structured_completer import StructuredCompleter
 from app.domain.event import Event
+from app.domain.idea import Idea
 from app.domain.simchas import SIMCHA_TYPES, SimchaStrategy
 from app.repositories.event_repository import EventRepository
 
 REPLY_FORMAT = (
     "You are a helpful planner for Jewish simchas. "
-    "Reply with exactly 5 short, practical ideas, one per line, numbered 1 to 5. "
-    "No introduction and no closing sentence."
+    "Suggest three to five practical ideas. For each: a short title the host could put on a checklist, "
+    "one sentence on why it fits this simcha, and an estimated cost in US dollars."
 )
 
 
@@ -22,28 +24,20 @@ def build_prompt(event: Event) -> str:
     )
 
 
-def parse_ideas(text: str) -> list[str]:
-    """One idea per non-empty line, with numbers and bullets removed; at most five."""
-    ideas = []
-    for line in text.splitlines():
-        idea = line.strip().lstrip("-*•0123456789.) ").strip()
-        if idea:
-            ideas.append(idea)
-    return ideas[:5]
-
-
 class IdeaService:
-    def __init__(self, repository: EventRepository, ai_provider: AIProvider,
+    def __init__(self, repository: EventRepository, ai: StructuredCompleter,
                  simchas: dict[str, SimchaStrategy] = SIMCHA_TYPES):
         self._repository = repository
-        self._ai = ai_provider
+        self._ai = ai
         self._simchas = simchas
 
-    def suggest_ideas(self, event_id):
-        """Ideas for this event, or None if there is no such event. Raises AIProviderError if the AI fails."""
+    def suggest_ideas(self, event_id) -> list[Idea] | None:
+        """Ideas for this event, or None if there is no such event.
+        Raises AIProviderError if the AI fails or its answer does not fit the schema."""
         event = self._repository.get(event_id)
         if event is None:
             return None
         simcha = self._simchas[event.event_type]                      # pick the strategy
         instructions = simcha.planning_instructions() + "\n" + REPLY_FORMAT
-        return parse_ideas(self._ai.complete(instructions, build_prompt(event)))
+        data = self._ai.complete_structured(instructions, build_prompt(event), IDEAS_SCHEMA)
+        return ideas_from_json(data)                                  # the JSON becomes our own Ideas
