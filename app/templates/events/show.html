@@ -28,11 +28,17 @@
       {% endif %}
       {% if ideas %}
         <h2>Ideas for your {{ label|lower }}</h2>
-        <ol class="ideas">
+        <div class="card-grid ideas">
           {% for idea in ideas %}
-            <li>{{ idea }}</li>
+            {% set over = idea.is_over_budget(event.budget) %}
+            <article class="card idea-card{% if over %} over-budget{% endif %}">
+              <h3>{{ idea.title }}</h3>
+              <p>{{ idea.why }}</p>
+              <p class="idea-cost">About ${{ '{:,.0f}'.format(idea.estimated_cost) }}
+                {% if over %}<span class="badge-over">Over budget</span>{% endif %}</p>
+            </article>
           {% endfor %}
-        </ol>
+        </div>
       {% endif %}
       <section class="checklist" aria-labelledby="checklist-heading">
         <h2 id="checklist-heading">Checklist</h2>

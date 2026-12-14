@@ -4,9 +4,11 @@ import pytest
 
 from app.ai.ai_provider import AIProviderError
 from app.ai.fake_ai_provider import FakeAIProvider
+from app.ai.idea_schema import IDEAS_SCHEMA
 from app.domain.event import Event
+from app.domain.idea import Idea
 from app.repositories.in_memory_event_repository import InMemoryEventRepository
-from app.services.idea_service import IdeaService, build_prompt, parse_ideas
+from app.services.idea_service import IdeaService, build_prompt
 
 
 def future(days=30):
@@ -41,24 +43,19 @@ def test_prompt_uses_the_event_details():
     assert "$12,000" in prompt
 
 
-def test_reply_becomes_a_clean_list():
-    assert parse_ideas("1. Book a hall\n\n2) Hire a band\n- Send invitations") == [
-        "Book a hall", "Hire a band", "Send invitations",
+def test_suggest_ideas_returns_ideas(ideas, bar_mitzvah):
+    result = ideas.suggest_ideas(bar_mitzvah.id)
+
+    assert all(isinstance(idea, Idea) for idea in result)
+    assert [idea.title for idea in result] == [
+        "Book the hall early", "Hire a photographer", "Plan a simple, elegant menu",
     ]
 
 
-def test_suggest_ideas_returns_the_parsed_ideas(ideas, bar_mitzvah):
-    assert ideas.suggest_ideas(bar_mitzvah.id) == [
-        "Choose a theme that matches the season",
-        "Book the hall early",
-        "Plan a simple, elegant menu",
-    ]
-
-
-def test_suggest_ideas_sends_the_event_to_the_ai(ideas, ai, bar_mitzvah):
+def test_suggest_ideas_asks_for_the_ideas_schema(ideas, ai, bar_mitzvah):
     ideas.suggest_ideas(bar_mitzvah.id)
 
-    assert len(ai.prompts) == 1
+    assert ai.schemas == [IDEAS_SCHEMA]
     assert "Bar mitzvah" in ai.prompts[0]
 
 
@@ -69,6 +66,13 @@ def test_unknown_event_returns_none_and_does_not_call_the_ai(ideas, ai):
 
 def test_ai_failure_is_passed_on(ideas, ai, bar_mitzvah):
     ai.error = AIProviderError("no credit")
+
+    with pytest.raises(AIProviderError):
+        ideas.suggest_ideas(bar_mitzvah.id)
+
+
+def test_an_answer_that_does_not_fit_is_an_ai_provider_error(ideas, ai, bar_mitzvah):
+    ai.structured_reply = {"ideas": "Book a hall and hire a band."}   # prose where a list belongs
 
     with pytest.raises(AIProviderError):
         ideas.suggest_ideas(bar_mitzvah.id)
