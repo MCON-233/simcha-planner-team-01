@@ -5,6 +5,7 @@ No test reaches the internet: OpenAIProvider gets a stand-in client.
 """
 from types import SimpleNamespace
 
+import httpx
 import openai
 import pytest
 
@@ -31,7 +32,7 @@ class StandInResponses:
 def build(kind, reply=REPLY, failing=False):
     if kind == "fake":
         return FakeAIProvider(reply=reply, error=AIProviderError("down") if failing else None)
-    error = openai.APIConnectionError(request=None) if failing else None
+    error = openai.APIConnectionError(request=httpx.Request("POST", "https://api.openai.com/v1/responses")) if failing else None
     client = SimpleNamespace(responses=StandInResponses(reply=reply, error=error))
     return OpenAIProvider(api_key="test-key", model="test-model", client=client)
 

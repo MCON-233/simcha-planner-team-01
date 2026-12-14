@@ -1,3 +1,4 @@
+import logging
 import os
 from collections.abc import Mapping
 from typing import Any
@@ -10,6 +11,7 @@ from app.db import db
 from .ai.ai_provider import AIProvider
 from .ai.fake_ai_provider import FakeAIProvider
 from .ai.fake_tool_caller import FakeToolCaller
+from .ai.logging_tool_caller import LoggingToolCaller
 from .ai.openai_provider import OpenAIProvider
 from .ai.tool_caller import ToolCaller
 
@@ -82,7 +84,9 @@ def create_app(test_config: Mapping[str, Any] | None = None,
             tool_caller = FakeToolCaller()   # tests never make a paid call
         else:
             tool_caller = ai_provider
-    app.extensions["agent_service"] = AgentService(repository, app.extensions["checklist_service"], tool_caller)
+            app.logger.setLevel(logging.INFO)   # show the agent's steps in the terminal and on Render
+    logged_caller = LoggingToolCaller(tool_caller, app.logger)   # the decorator wraps whichever one we chose
+    app.extensions["agent_service"] = AgentService(repository, app.extensions["checklist_service"], logged_caller)
 
     from .event_routes import bp as events_bp
     from .routes import bp
