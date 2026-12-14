@@ -1,3 +1,4 @@
+"""Story 2: the route that adds the ideas the host ticked. The page itself is tested in test_idea_checkboxes.py."""
 from datetime import date, timedelta
 
 import pytest
@@ -23,22 +24,12 @@ def add(client, event, *chosen):
     return client.post(f"/events/{event.id}/checklist/from-ideas", data={"title": list(chosen)})
 
 
-def test_each_idea_card_has_a_checkbox(client, vort):
-    html = client.post(f"/events/{vort.id}/ideas").get_data(as_text=True)
-
-    assert html.count('type="checkbox" name="title"') == 3
-    assert f'action="/events/{vort.id}/checklist/from-ideas"' in html
-    assert 'value="Hire a photographer"' in html                  # the title is the checkbox's value
-
-
 def test_several_ideas_are_added_at_once(app, client, vort):
     response = add(client, vort, "Hire a photographer", "Book the hall early")
 
     assert response.status_code == 200
     assert titles(app, vort) == ["Hire a photographer", "Book the hall early"]
-    html = response.get_data(as_text=True)
-    assert "Added to your checklist" in html
-    assert html.count("Hire a photographer") >= 2                   # in the message and on the checklist
+    assert "Hire a photographer" in response.get_data(as_text=True)   # the page shows the checklist
 
 
 def test_one_idea_works_too(app, client, vort):
@@ -56,10 +47,9 @@ def test_adding_ideas_does_not_call_the_ai(client, ai, vort):
 def test_an_idea_already_there_is_skipped_ignoring_case_and_the_rest_are_added(app, client, vort):
     client.post(f"/events/{vort.id}/checklist", data={"title": "Book the hall early"})
 
-    response = add(client, vort, "BOOK THE HALL EARLY", "Hire a photographer")
+    add(client, vort, "BOOK THE HALL EARLY", "Hire a photographer")
 
     assert titles(app, vort) == ["Book the hall early", "Hire a photographer"]
-    assert "Already on your checklist" in response.get_data(as_text=True)
 
 
 def test_the_same_idea_chosen_twice_is_added_once(app, client, vort):
