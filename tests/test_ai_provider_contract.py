@@ -31,7 +31,7 @@ class StandInResponses:
 def build(kind, reply=REPLY, failing=False):
     if kind == "fake":
         return FakeAIProvider(reply=reply, error=AIProviderError("down") if failing else None)
-    error = openai.APIConnectionError(request=None) if failing else None
+    error = openai.OpenAIError("connection lost") if failing else None
     client = SimpleNamespace(responses=StandInResponses(reply=reply, error=error))
     return OpenAIProvider(api_key="test-key", model="test-model", client=client)
 

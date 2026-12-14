@@ -39,7 +39,7 @@ def test_sends_the_model_instructions_and_prompt():
 
 
 def test_openai_errors_become_ai_provider_errors():
-    responses = StandInResponses(error=openai.APIConnectionError(request=None))
+    responses = StandInResponses(error=openai.OpenAIError("connection lost"))
 
     with pytest.raises(AIProviderError):
         provider_with(responses).complete("Be brief.", "Ideas please")
