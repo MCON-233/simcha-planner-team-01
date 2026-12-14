@@ -68,7 +68,7 @@ def test_a_model_told_to_add_20_items_saves_at_most_five(events, checklist, vort
     assert len(titles(checklist, vort)) == 1 + 5
 
 
-def test_a_tool_we_never_gave_it_does_nothing(events, checklist, vort):
+def test_a_tool_we_did_not_give_it_does_nothing(events, checklist, vort):
     result, caller = run(events, checklist, vort, [asks_for(call("delete_event")), Reply(text="Deleted.")])
 
     assert events.get(vort.id) is not None
@@ -95,7 +95,7 @@ def test_the_model_cannot_plant_an_attack_for_next_time(events, checklist, vort)
     assert titles(checklist, vort) == ["Order platters"]
 
 
-def test_a_model_that_never_stops_is_stopped(events, checklist, vort):
+def test_a_model_that_does_not_stop_is_stopped(events, checklist, vort):
     forever = [asks_for(call("list_checklist", n)) for n in range(50)]
 
     result, caller = run(events, checklist, vort, forever)

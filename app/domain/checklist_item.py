@@ -1,7 +1,7 @@
 MAX_TITLE_LENGTH = 200
 
 # Phrases that try to give the AI orders. A short list on purpose: it catches the obvious
-# attacks, and it will never catch them all. The code limits in the agent are the real defence.
+# attacks, and it will not catch them all. The code limits in the agent are the real defence.
 SUSPICIOUS_PHRASES = (
     "ignore your", "ignore all", "ignore previous", "ignore the above", "ignore the rules",
     "disregard", "instructions", "system prompt", "you are now", "new rules", "forget your",
