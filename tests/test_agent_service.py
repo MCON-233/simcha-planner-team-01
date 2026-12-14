@@ -68,7 +68,7 @@ def test_tool_results_go_back_to_the_model(events, checklist, vort):
 
     second_request = caller.requests[1]["conversation"]
     assert second_request[1] == call("list_checklist")
-    assert second_request[2] == ToolResult("call_list_checklist", "- [ ] Order platters")
+    assert second_request[2] == ToolResult("call_list_checklist", "<checklist>\n- [ ] Order platters\n</checklist>")
 
 
 def test_the_agent_uses_its_simchas_instructions_and_three_tools(events, checklist, vort):

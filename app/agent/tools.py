@@ -8,6 +8,12 @@ from app.domain.simchas import SIMCHA_TYPES
 NO_ARGUMENTS = {"type": "object", "properties": {}, "additionalProperties": False}
 
 
+def as_data(text: str) -> str:
+    """Put the host's text between markers. AGENT_RULES tells the model that what is
+    inside is data, not instructions. It helps; it is not a guarantee."""
+    return f"<checklist>\n{text}\n</checklist>"
+
+
 class GetEventTool(Tool):
     name = "get_event"
     description = "Read the details of the simcha being planned."
@@ -35,8 +41,8 @@ class ListChecklistTool(Tool):
     def execute(self) -> str:
         items = self._checklist.items_for_event(self._event_id)
         if not items:
-            return "The checklist is empty."
-        return "\n".join(f"- [{'x' if item.done else ' '}] {item.title}" for item in items)
+            return as_data("The checklist is empty.")
+        return as_data("\n".join(f"- [{'x' if item.done else ' '}] {item.title}" for item in items))
 
 
 class AddChecklistItemTool(Tool):

@@ -31,7 +31,7 @@ def test_get_event_describes_the_simcha(vort):
 
 
 def test_list_checklist_when_empty(checklist, vort):
-    assert ListChecklistTool(checklist, vort.id).execute() == "The checklist is empty."
+    assert ListChecklistTool(checklist, vort.id).execute() == "<checklist>\nThe checklist is empty.\n</checklist>"
 
 
 def test_list_checklist_shows_done_and_open_items(checklist, vort):
@@ -39,7 +39,8 @@ def test_list_checklist_shows_done_and_open_items(checklist, vort):
     checklist.add_item(vort.id, "Call the family")
     checklist.toggle_item(vort.id, first.id)
 
-    assert ListChecklistTool(checklist, vort.id).execute() == "- [x] Order platters\n- [ ] Call the family"
+    assert ListChecklistTool(checklist, vort.id).execute() == (
+        "<checklist>\n- [x] Order platters\n- [ ] Call the family\n</checklist>")
 
 
 def test_add_collects_a_new_item():
