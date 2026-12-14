@@ -5,7 +5,7 @@ import pytest
 from app.domain.event import Event
 from app.repositories.in_memory_checklist_repo import InMemoryChecklistRepository
 from app.repositories.in_memory_event_repository import InMemoryEventRepository
-from app.services.checklist_service import ChecklistService, DuplicateItemError
+from app.services.checklist_service import ChecklistService
 
 
 @pytest.fixture
@@ -120,26 +120,36 @@ def test_delete_an_item_of_another_event_is_refused(service, events, event):
 
 
 
-# ---- add_idea (Sprint 5, Story 2) ----
+# ---- add_ideas (Sprint 5, Story 2) ----
 
-def test_add_idea_adds_a_new_title(service, event):
-    item = service.add_idea(event.id, "Hire a photographer")
+def test_add_ideas_adds_every_new_title(service, event):
+    result = service.add_ideas(event.id, ["Hire a photographer", "Book a band"])
 
-    assert item.title == "Hire a photographer"
-    assert [i.title for i in service.items_for_event(event.id)] == ["Hire a photographer"]
-
-
-def test_add_idea_refuses_a_title_already_there_ignoring_case(service, event):
-    service.add_idea(event.id, "Hire a photographer")
-
-    with pytest.raises(DuplicateItemError):
-        service.add_idea(event.id, "  HIRE a photographer ")
+    assert result.added == ["Hire a photographer", "Book a band"]
+    assert [i.title for i in service.items_for_event(event.id)] == ["Hire a photographer", "Book a band"]
 
 
-def test_add_idea_uses_the_usual_title_rules(service, event):
+def test_add_ideas_skips_titles_already_there_ignoring_case(service, event):
+    service.add_item(event.id, "Hire a photographer")
+
+    result = service.add_ideas(event.id, ["  HIRE a photographer ", "Book a band"])
+
+    assert result.added == ["Book a band"]
+    assert result.already_there == ["HIRE a photographer"]
+
+
+def test_add_ideas_adds_a_repeated_title_once(service, event):
+    result = service.add_ideas(event.id, ["Book a band", "book a band"])
+
+    assert result.added == ["Book a band"]
+
+
+def test_add_ideas_adds_nothing_if_any_title_is_bad(service, event):
     with pytest.raises(ValueError):
-        service.add_idea(event.id, "   ")
+        service.add_ideas(event.id, ["Book a band", "   "])
+
+    assert service.items_for_event(event.id) == []
 
 
-def test_add_idea_for_an_unknown_event_is_none(service):
-    assert service.add_idea(999, "Hire a photographer") is None
+def test_add_ideas_for_an_unknown_event_is_none(service):
+    assert service.add_ideas(999, ["Hire a photographer"]) is None

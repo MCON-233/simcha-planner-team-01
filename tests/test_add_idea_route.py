@@ -19,63 +19,79 @@ def titles(app, event):
     return [item.title for item in app.extensions["checklist_service"].items_for_event(event.id)]
 
 
-def test_each_idea_card_has_an_add_button(client, vort):
+def add(client, event, *chosen):
+    return client.post(f"/events/{event.id}/checklist/from-ideas", data={"title": list(chosen)})
+
+
+def test_each_idea_card_has_a_checkbox(client, vort):
     html = client.post(f"/events/{vort.id}/ideas").get_data(as_text=True)
 
-    assert html.count("Add to checklist") >= 3
-    assert f'action="/events/{vort.id}/checklist/from-idea"' in html
-    assert 'value="Hire a photographer"' in html                  # the title travels in a hidden field
+    assert html.count('type="checkbox" name="title"') == 3
+    assert f'action="/events/{vort.id}/checklist/from-ideas"' in html
+    assert 'value="Hire a photographer"' in html                  # the title is the checkbox's value
 
 
-def test_adding_an_idea_puts_it_on_the_checklist(app, client, vort):
-    response = client.post(f"/events/{vort.id}/checklist/from-idea", data={"title": "Hire a photographer"})
+def test_several_ideas_are_added_at_once(app, client, vort):
+    response = add(client, vort, "Hire a photographer", "Book the hall early")
 
-    assert response.status_code == 302                             # back to the event page
-    assert "Hire a photographer" in titles(app, vort)
-    assert "Hire a photographer" in client.get(response.headers["Location"]).get_data(as_text=True)
+    assert response.status_code == 200
+    assert titles(app, vort) == ["Hire a photographer", "Book the hall early"]
+    html = response.get_data(as_text=True)
+    assert "Added to your checklist" in html
+    assert html.count("Hire a photographer") >= 2                   # in the message and on the checklist
 
 
-def test_adding_an_idea_does_not_call_the_ai(client, ai, vort):
-    client.post(f"/events/{vort.id}/checklist/from-idea", data={"title": "Hire a photographer"})
+def test_one_idea_works_too(app, client, vort):
+    add(client, vort, "Hire a photographer")
+
+    assert titles(app, vort) == ["Hire a photographer"]
+
+
+def test_adding_ideas_does_not_call_the_ai(client, ai, vort):
+    add(client, vort, "Hire a photographer", "Book the hall early")
 
     assert ai.prompts == []
 
 
-def test_the_same_idea_is_not_added_twice_ignoring_case(app, client, vort):
-    client.post(f"/events/{vort.id}/checklist/from-idea", data={"title": "Hire a photographer"})
-
-    response = client.post(f"/events/{vort.id}/checklist/from-idea", data={"title": "hire a PHOTOGRAPHER"})
-
-    assert "already on your checklist" in response.get_data(as_text=True)
-    assert [t.lower() for t in titles(app, vort)].count("hire a photographer") == 1
-
-
-def test_an_item_typed_by_hand_counts_as_already_there(client, vort):
+def test_an_idea_already_there_is_skipped_ignoring_case_and_the_rest_are_added(app, client, vort):
     client.post(f"/events/{vort.id}/checklist", data={"title": "Book the hall early"})
 
-    response = client.post(f"/events/{vort.id}/checklist/from-idea", data={"title": "BOOK THE HALL EARLY"})
+    response = add(client, vort, "BOOK THE HALL EARLY", "Hire a photographer")
 
-    assert "already on your checklist" in response.get_data(as_text=True)
+    assert titles(app, vort) == ["Book the hall early", "Hire a photographer"]
+    assert "Already on your checklist" in response.get_data(as_text=True)
 
 
-@pytest.mark.parametrize("title", ["", "   ", "x" * 201])
-def test_the_title_follows_the_same_rules_as_a_typed_title(app, client, vort, title):
-    before = titles(app, vort)
+def test_the_same_idea_chosen_twice_is_added_once(app, client, vort):
+    add(client, vort, "Hire a photographer", "hire a photographer")
 
-    response = client.post(f"/events/{vort.id}/checklist/from-idea", data={"title": title})
+    assert titles(app, vort) == ["Hire a photographer"]
+
+
+def test_choosing_nothing_asks_for_a_choice(app, client, vort):
+    response = client.post(f"/events/{vort.id}/checklist/from-ideas", data={})
 
     assert response.status_code == 400
-    assert titles(app, vort) == before
+    assert "Choose at least one idea" in response.get_data(as_text=True)
+    assert titles(app, vort) == []
+
+
+@pytest.mark.parametrize("bad", ["", "   ", "x" * 201])
+def test_one_bad_title_means_nothing_is_added(app, client, vort, bad):
+    response = add(client, vort, "Hire a photographer", bad)
+
+    assert response.status_code == 400
+    assert titles(app, vort) == []                                 # not even the good one
 
 
 def test_unknown_event_is_not_found(client):
-    assert client.post("/events/999/checklist/from-idea", data={"title": "Book a hall"}).status_code == 404
+    assert client.post("/events/999/checklist/from-ideas", data={"title": ["Book a hall"]}).status_code == 404
 
 
-def test_adding_an_idea_without_a_csrf_token_is_rejected():
+def test_adding_ideas_without_a_csrf_token_is_rejected():
     app = create_app({"TESTING": True}, ai_provider=FakeAIProvider())
     event = app.extensions["event_service"].create_event("vort", future(), guest_count=40, budget=5000)
 
-    response = app.test_client().post(f"/events/{event.id}/checklist/from-idea", data={"title": "Book a hall"})
+    response = app.test_client().post(f"/events/{event.id}/checklist/from-ideas", data={"title": ["Book a hall"]})
 
     assert response.status_code == 400
