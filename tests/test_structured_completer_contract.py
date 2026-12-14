@@ -84,21 +84,21 @@ def test_accepts_a_long_prompt(kind):
     assert make(kind).complete_structured("rules", "ideas " * 500, IDEAS_SCHEMA) == GOOD_ANSWER
 
 
-# ---- No new surprises: every failure is an AIProviderError, never an openai error ----
+# ---- No new surprises: every failure is an AIProviderError, not an openai error ----
 
 def test_failure_raises_ai_provider_error(kind):
     with pytest.raises(AIProviderError):
         make(kind, failing=True).complete_structured("rules", "ideas", IDEAS_SCHEMA)
 
 
-def test_failure_is_never_an_openai_error(kind):
+def test_failure_is_not_an_openai_error(kind):
     try:
         make(kind, failing=True).complete_structured("rules", "ideas", IDEAS_SCHEMA)
     except Exception as error:
         assert not isinstance(error, openai.OpenAIError)
 
 
-# ---- OpenAIProvider only: what the real API can send that the fake never does ----
+# ---- OpenAIProvider only: what the real API can send that the fake does not ----
 
 @pytest.mark.parametrize("raw_text", ["Here are some ideas: book a hall.", "", "[1, 2, 3]"])
 def test_text_that_is_not_a_json_object_is_an_ai_provider_error(raw_text):
