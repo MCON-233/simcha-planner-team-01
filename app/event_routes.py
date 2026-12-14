@@ -1,10 +1,10 @@
 from datetime import date
 
-from flask import Blueprint, current_app, redirect, render_template, url_for
+from flask import Blueprint, current_app, redirect, render_template, request, url_for
 
 from .ai.ai_provider import AIProviderError
-from .forms import EVENT_TYPE_LABELS, AddIdeaForm, ChecklistItemForm, DeleteItemForm, EventForm, PlanSimchaForm, SuggestIdeasForm, ToggleItemForm
-from .services.checklist_service import ChecklistService, DuplicateItemError
+from .forms import EVENT_TYPE_LABELS, AddIdeasForm, ChecklistItemForm, DeleteItemForm, EventForm, PlanSimchaForm, SuggestIdeasForm, ToggleItemForm
+from .services.checklist_service import ChecklistService
 from .services.event_service import EventService
 
 bp = Blueprint("events", __name__, url_prefix="/events")
@@ -53,7 +53,7 @@ def create_event():
 
 
 def show_event_page(event, ideas=None, ai_error=None, checklist_form=None, checklist_error=None,
-                    plan=None, plan_error=None):
+                    plan=None, plan_error=None, ideas_added=None):
     """The event page with its checklist, optionally with AI ideas or a friendly message that there are none."""
     return render_template("events/show.html", event=event, label=EVENT_TYPE_LABELS[event.event_type],
                            days_left=event.days_until_event(date.today()), ideas_form=SuggestIdeasForm(),
@@ -61,8 +61,9 @@ def show_event_page(event, ideas=None, ai_error=None, checklist_form=None, check
                            checklist=checklist_service().items_for_event(event.id),
                            checklist_form=checklist_form or ChecklistItemForm(formdata=None),
                            checklist_error=checklist_error, toggle_form=ToggleItemForm(),
-                           delete_form=DeleteItemForm(), add_idea_form=AddIdeaForm(formdata=None),
-                           plan_form=PlanSimchaForm(), plan=plan, plan_error=plan_error)
+                           delete_form=DeleteItemForm(), add_ideas_form=AddIdeasForm(formdata=None),
+                           plan_form=PlanSimchaForm(), plan=plan, plan_error=plan_error,
+                           ideas_added=ideas_added)
 
 
 @bp.get("/<int:event_id>")
@@ -128,24 +129,24 @@ def add_checklist_item(event_id):
     return redirect(url_for("events.show_event", event_id=event_id))
 
 
-@bp.post("/<int:event_id>/checklist/from-idea")
-def add_idea_to_checklist(event_id):
+@bp.post("/<int:event_id>/checklist/from-ideas")
+def add_ideas_to_checklist(event_id):
     event = event_service().get_event(event_id)
     if event is None:
         return render_template("events/not_found.html"), 404
 
-    form = AddIdeaForm()
-    if not form.validate():   # only the CSRF token to check; ChecklistItem checks the title
+    if not AddIdeasForm().validate():   # only the CSRF token to check; ChecklistItem checks the titles
         return show_event_page(event), 400
 
+    titles = request.form.getlist("title")       # one value per ticked checkbox
+    if not titles:
+        return show_event_page(event, checklist_error="Choose at least one idea to add."), 400
     try:
-        checklist_service().add_idea(event_id, form.title.data)
-    except DuplicateItemError as error:
-        return show_event_page(event, checklist_error=str(error))          # not a mistake: just say so
+        added = checklist_service().add_ideas(event_id, titles)
     except ValueError as error:
         return show_event_page(event, checklist_error=str(error)), 400
 
-    return redirect(url_for("events.show_event", event_id=event_id))
+    return show_event_page(event, ideas_added=added)
 
 
 @bp.post("/<int:event_id>/checklist/<int:item_id>/toggle")
