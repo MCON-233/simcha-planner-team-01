@@ -30,10 +30,12 @@ IDEAS_SCHEMA = {
 
 
 def ideas_from_json(data) -> list[Idea]:
-    """Turn the model's answer into Ideas (a Data Mapper). Raise AIProviderError if it does not fit.
+    """Turn the model's answer into our own Idea objects. Raise AIProviderError if it does not fit.
 
-    The schema asks the model for this shape; this function checks that we really got it.
-    The prompt asks, the code enforces.
+    A mapper, and the last step of the Adapter: OpenAI's JSON comes in, our Ideas go out, so the
+    rest of the app does not need to know what the model's answer looks like. (Not a Data Mapper:
+    that pattern sits in front of a database and works both ways, loading and saving.)
+    The schema asks the model for this shape, and this function checks that we really got it.
     """
     try:
         items = data["ideas"]
