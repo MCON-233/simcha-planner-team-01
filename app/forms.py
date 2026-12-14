@@ -1,5 +1,5 @@
 from flask_wtf import FlaskForm
-from wtforms import DateField, FloatField, IntegerField, SelectChoice, SelectField, StringField
+from wtforms import DateField, FloatField, HiddenField, IntegerField, SelectChoice, SelectField, StringField
 from wtforms.validators import InputRequired
 
 from app.domain.simchas import SIMCHA_TYPES
@@ -38,3 +38,9 @@ class DeleteItemForm(FlaskForm):
 
 class ToggleItemForm(FlaskForm):
     """No fields: it only carries the CSRF token for an item's done / not done button."""
+
+
+class AddIdeaForm(FlaskForm):
+    """The idea's title travels in a hidden field. Anyone can post any title, so ChecklistItem still checks it."""
+
+    title = HiddenField()

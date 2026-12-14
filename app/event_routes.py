@@ -3,8 +3,8 @@ from datetime import date
 from flask import Blueprint, current_app, redirect, render_template, url_for
 
 from .ai.ai_provider import AIProviderError
-from .forms import EVENT_TYPE_LABELS, ChecklistItemForm, DeleteItemForm, EventForm, PlanSimchaForm, SuggestIdeasForm, ToggleItemForm
-from .services.checklist_service import ChecklistService
+from .forms import EVENT_TYPE_LABELS, AddIdeaForm, ChecklistItemForm, DeleteItemForm, EventForm, PlanSimchaForm, SuggestIdeasForm, ToggleItemForm
+from .services.checklist_service import ChecklistService, DuplicateItemError
 from .services.event_service import EventService
 
 bp = Blueprint("events", __name__, url_prefix="/events")
@@ -61,7 +61,7 @@ def show_event_page(event, ideas=None, ai_error=None, checklist_form=None, check
                            checklist=checklist_service().items_for_event(event.id),
                            checklist_form=checklist_form or ChecklistItemForm(formdata=None),
                            checklist_error=checklist_error, toggle_form=ToggleItemForm(),
-                           delete_form=DeleteItemForm(),
+                           delete_form=DeleteItemForm(), add_idea_form=AddIdeaForm(formdata=None),
                            plan_form=PlanSimchaForm(), plan=plan, plan_error=plan_error)
 
 
@@ -124,6 +124,26 @@ def add_checklist_item(event_id):
         checklist_service().add_item(event_id, form.title.data)
     except ValueError as error:
         return show_event_page(event, checklist_form=form, checklist_error=str(error)), 400
+
+    return redirect(url_for("events.show_event", event_id=event_id))
+
+
+@bp.post("/<int:event_id>/checklist/from-idea")
+def add_idea_to_checklist(event_id):
+    event = event_service().get_event(event_id)
+    if event is None:
+        return render_template("events/not_found.html"), 404
+
+    form = AddIdeaForm()
+    if not form.validate():   # only the CSRF token to check; ChecklistItem checks the title
+        return show_event_page(event), 400
+
+    try:
+        checklist_service().add_idea(event_id, form.title.data)
+    except DuplicateItemError as error:
+        return show_event_page(event, checklist_error=str(error))          # not a mistake: just say so
+    except ValueError as error:
+        return show_event_page(event, checklist_error=str(error)), 400
 
     return redirect(url_for("events.show_event", event_id=event_id))
 

@@ -36,6 +36,11 @@
               <p>{{ idea.why }}</p>
               <p class="idea-cost">About ${{ '{:,.0f}'.format(idea.estimated_cost) }}
                 {% if over %}<span class="badge-over">Over budget</span>{% endif %}</p>
+              <form method="post" action="{{ url_for('events.add_idea_to_checklist', event_id=event.id) }}">
+                {{ add_idea_form.csrf_token }}
+                <input type="hidden" name="title" value="{{ idea.title }}">
+                <button class="button button-small" type="submit" aria-label="Add to checklist: {{ idea.title }}">Add to checklist</button>
+              </form>
             </article>
           {% endfor %}
         </div>

@@ -4,6 +4,10 @@ from app.repositories.checklist_repo import ChecklistRepository
 from app.repositories.event_repository import EventRepository
 
 
+class DuplicateItemError(ValueError):
+    """The title is already on this event's checklist."""
+
+
 class ChecklistService:
     def __init__(self, items: ChecklistRepository, events: EventRepository,
                  simchas: dict[str, SimchaStrategy] = SIMCHA_TYPES):
@@ -34,6 +38,18 @@ class ChecklistService:
             return None
         item = ChecklistItem(event_id, title)   # rules: the ChecklistItem's job
         return self._items.add(item)            # storage: the repository's job
+
+    def add_idea(self, event_id, title):
+        """Add an idea's title to the event's checklist, unless it is already there (ignoring case).
+        None if there is no such event. Raises DuplicateItemError if it is already on the list,
+        or ValueError for a bad title."""
+        if self._events.get(event_id) is None:
+            return None
+        item = ChecklistItem(event_id, title)   # the same rules as a typed title
+        on_list = {existing.title.lower() for existing in self._items.for_event(event_id)}
+        if item.title.lower() in on_list:
+            raise DuplicateItemError(f"'{item.title}' is already on your checklist.")
+        return self._items.add(item)
 
     def toggle_item(self, event_id, item_id):
         """Flip the item between done and not done. None if the event has no such item."""

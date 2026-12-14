@@ -5,7 +5,7 @@ import pytest
 from app.domain.event import Event
 from app.repositories.in_memory_checklist_repo import InMemoryChecklistRepository
 from app.repositories.in_memory_event_repository import InMemoryEventRepository
-from app.services.checklist_service import ChecklistService
+from app.services.checklist_service import ChecklistService, DuplicateItemError
 
 
 @pytest.fixture
@@ -117,3 +117,29 @@ def test_delete_an_item_of_another_event_is_refused(service, events, event):
 
     assert service.delete_item(event.id, item.id) is False
     assert len(service.items_for_event(other.id)) == 1
+
+
+
+# ---- add_idea (Sprint 5, Story 2) ----
+
+def test_add_idea_adds_a_new_title(service, event):
+    item = service.add_idea(event.id, "Hire a photographer")
+
+    assert item.title == "Hire a photographer"
+    assert [i.title for i in service.items_for_event(event.id)] == ["Hire a photographer"]
+
+
+def test_add_idea_refuses_a_title_already_there_ignoring_case(service, event):
+    service.add_idea(event.id, "Hire a photographer")
+
+    with pytest.raises(DuplicateItemError):
+        service.add_idea(event.id, "  HIRE a photographer ")
+
+
+def test_add_idea_uses_the_usual_title_rules(service, event):
+    with pytest.raises(ValueError):
+        service.add_idea(event.id, "   ")
+
+
+def test_add_idea_for_an_unknown_event_is_none(service):
+    assert service.add_idea(999, "Hire a photographer") is None
