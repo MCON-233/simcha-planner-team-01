@@ -4,11 +4,12 @@ import openai
 
 from app.agent.messages import Reply, ToolCall, ToolResult
 from app.ai.ai_provider import AIProvider, AIProviderError
+from app.ai.structured_completer import StructuredCompleter
 from app.ai.tool_caller import ToolCaller
 
 
-class OpenAIProvider(AIProvider, ToolCaller):
-    """Makes the OpenAI SDK look like our AIProvider and our ToolCaller. The only file that imports openai."""
+class OpenAIProvider(AIProvider, ToolCaller, StructuredCompleter):
+    """Makes the OpenAI SDK look like our three interfaces. The only file that imports openai."""
 
     def __init__(self, api_key: str | None, model: str = "gpt-5.6-luna", client=None):
         self._model = model
@@ -31,6 +32,27 @@ class OpenAIProvider(AIProvider, ToolCaller):
         except openai.OpenAIError as error:
             raise AIProviderError(str(error)) from error
         return response.output_text
+
+    def complete_structured(self, instructions: str, prompt: str, schema: dict) -> dict:
+        if self._client is None:
+            raise AIProviderError("OPENAI_API_KEY is not set")
+        try:
+            response = self._client.responses.create(
+                model=self._model,
+                instructions=instructions,
+                input=prompt,
+                text={"format": {"type": "json_schema", "name": "answer",
+                                 "schema": schema, "strict": True}},   # the model must answer in this shape
+            )
+        except openai.OpenAIError as error:
+            raise AIProviderError(str(error)) from error
+        try:
+            data = json.loads(response.output_text or "")             # a refusal has no JSON text
+        except ValueError as error:
+            raise AIProviderError("The AI's answer was not valid JSON") from error
+        if not isinstance(data, dict):
+            raise AIProviderError("The AI's answer was not a JSON object")
+        return data
 
     def complete_with_tools(self, instructions, conversation, tools) -> Reply:
         if self._client is None:
