@@ -1,7 +1,6 @@
 """OpenAIProvider tests that never reach the internet: the OpenAI client is replaced by a stand-in."""
 from types import SimpleNamespace
 
-import httpx
 import openai
 import pytest
 
@@ -40,7 +39,7 @@ def test_sends_the_model_instructions_and_prompt():
 
 
 def test_openai_errors_become_ai_provider_errors():
-    responses = StandInResponses(error=openai.APIConnectionError(request=httpx.Request("POST", "https://api.openai.com/v1/responses")))
+    responses = StandInResponses(error=openai.OpenAIError("connection lost"))
 
     with pytest.raises(AIProviderError):
         provider_with(responses).complete("Be brief.", "Ideas please")
